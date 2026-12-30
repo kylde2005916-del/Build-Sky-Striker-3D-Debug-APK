@@ -1,49 +1,19 @@
-name: Build Sky Striker 3D Debug APK
+- name: Install dependencies
+     run: |
+       mkdir -p /tmp/cap-build
+       cp package.json capacitor.config.json /tmp/cap-build/
+       cp -r www /tmp/cap-build/
+       cd /tmp/cap-build
+       npm install --no-audit --no-fund
+       npx cap add android
+       npx cap sync android
+       cd android
+       chmod +x gradlew && ./gradlew assembleDebug
+       mkdir -p "$GITHUB_WORKSPACE/apk-out"
+       cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/apk-out/"
 
-on:
-  workflow_dispatch:
-  push:
-    branches: [ main ]
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
-
-      - name: Install dependencies
-        run: |
-          npm install --no-audit --no-fund
-          ls -la node_modules/@capacitor
-
-      - name: Add Android platform if missing
-        run: |
-          if [ ! -d "android" ]; then
-            npx cap add android
-          fi
-
-      - name: Sync web assets to Android
-        run: npx cap sync android
-
-      - name: Build Debug APK
-        working-directory: android
-        run: chmod +x gradlew && ./gradlew assembleDebug
-
-      - name: Upload Debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: sky-striker-3d-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+   - name: Upload Debug APK
+     uses: actions/upload-artifact@v4
+     with:
+       name: sky-striker-3d-debug-apk
+       path: apk-out/app-debug.apk
