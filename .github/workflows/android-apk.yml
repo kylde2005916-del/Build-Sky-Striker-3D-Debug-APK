@@ -26,15 +26,36 @@ jobs:
 
       - name: Install dependencies and build APK
         run: |
+          set -e
+          echo "PWD=$(pwd)"
+          echo "WORKSPACE=$GITHUB_WORKSPACE"
+          find /home/runner/work -maxdepth 4 -name "package.json" -print
+
+          SRC_DIR=""
+          for d in "$(pwd)" "$GITHUB_WORKSPACE" "/home/runner/work/Build-Sky-Striker-3D-Debug-APK/Build-Sky-Striker-3D-Debug-APK" "/home/runner/work/Build-Sky-Striker-3D-Debug-APK"; do
+            if [ -n "$d" ] && [ -f "$d/package.json" ]; then
+              SRC_DIR="$d"
+              break
+            fi
+          done
+
+          if [ -z "$SRC_DIR" ]; then
+            SRC_DIR="$(dirname "$(find /home/runner/work -name "package.json" | head -n 1)")"
+          fi
+
+          echo "Using SRC_DIR=$SRC_DIR"
+          rm -rf /tmp/cap-build
           mkdir -p /tmp/cap-build
-          cp package.json capacitor.config.json /tmp/cap-build/
-          cp -r www /tmp/cap-build/
+          cp "$SRC_DIR/package.json" "$SRC_DIR/capacitor.config.json" /tmp/cap-build/
+          cp -r "$SRC_DIR/www" /tmp/cap-build/
+
           cd /tmp/cap-build
           npm install --no-audit --no-fund
           npx cap add android
           npx cap sync android
           cd android
           chmod +x gradlew && ./gradlew assembleDebug
+
           mkdir -p "$GITHUB_WORKSPACE/apk-out"
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/apk-out/"
 
