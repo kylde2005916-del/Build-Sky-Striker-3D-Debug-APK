@@ -25,36 +25,59 @@ jobs:
           java-version: '17'
 
       - name: Install dependencies and build APK
+        shell: bash
         run: |
-          set -e
-          echo "PWD=$(pwd)"
-          echo "WORKSPACE=$GITHUB_WORKSPACE"
-          find /home/runner/work -maxdepth 4 -name "package.json" -print
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
 
-          SRC_DIR=""
-          for d in "$(pwd)" "$GITHUB_WORKSPACE" "/home/runner/work/Build-Sky-Striker-3D-Debug-APK/Build-Sky-Striker-3D-Debug-APK" "/home/runner/work/Build-Sky-Striker-3D-Debug-APK"; do
-            if [ -n "$d" ] && [ -f "$d/package.json" ]; then
-              SRC_DIR="$d"
-              break
-            fi
-          done
+          rm -rf /tmp/cap-build
+          mkdir -p /tmp/cap-build/www
 
-          if [ -z "$SRC_DIR" ]; then
-            SRC_DIR="$(dirname "$(find /home/runner/work -name "package.json" | head -n 1)")"
+          if [ -f package.json ]; then
+            cp package.json /tmp/cap-build/
+          else
+            cat > /tmp/cap-build/package.json <<'EOF'
+          {
+            "name": "sky-striker-3d",
+            "version": "1.0.0",
+            "private": true,
+            "dependencies": {
+              "@capacitor/android": "^6.0.0",
+              "@capacitor/cli": "^6.0.0",
+              "@capacitor/core": "^6.0.0"
+            }
+          }
+          EOF
           fi
 
-          echo "Using SRC_DIR=$SRC_DIR"
-          rm -rf /tmp/cap-build
-          mkdir -p /tmp/cap-build
-          cp "$SRC_DIR/package.json" "$SRC_DIR/capacitor.config.json" /tmp/cap-build/
-          cp -r "$SRC_DIR/www" /tmp/cap-build/
+          if [ -f capacitor.config.json ]; then
+            cp capacitor.config.json /tmp/cap-build/
+          else
+            cat > /tmp/cap-build/capacitor.config.json <<'EOF'
+          {
+            "appId": "com.lynngamesourse.skystriker3d",
+            "appName": "Sky Striker 3D",
+            "webDir": "www"
+          }
+          EOF
+          fi
+
+          if [ -d www ] && [ "$(ls -A www)" ]; then
+            cp -r www/. /tmp/cap-build/www/
+          else
+            HTML_FILE=$(find . -maxdepth 3 -name "*.html" ! -path "./.git/*" ! -path "./node_modules/*" ! -path "./android/*" | head -n 1 || true)
+            test -n "$HTML_FILE"
+            cp "$HTML_FILE" /tmp/cap-build/www/index.html
+          fi
 
           cd /tmp/cap-build
           npm install --no-audit --no-fund
           npx cap add android
           npx cap sync android
+
           cd android
-          chmod +x gradlew && ./gradlew assembleDebug
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
           mkdir -p "$GITHUB_WORKSPACE/apk-out"
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/apk-out/"
