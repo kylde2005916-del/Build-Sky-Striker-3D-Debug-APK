@@ -1,9 +1,10 @@
-{
-  "name": "sky-striker-3d",
-  "version": "8.2.0",
+"name": "sky-striker-3d",
+  "version": "8.7.0",
   "private": true,
+  "description": "Lynn Game Sourse — Sky Striker 3D Capacitor wrapper",
   "scripts": {
-    "cap:sync": "npx cap sync android"
+    "cap:sync": "npx cap sync android",
+    "cap:copy": "npx cap copy android"
   },
   "dependencies": {
     "@capacitor/android": "^6.0.0",
