@@ -25,15 +25,18 @@ jobs:
           java-version: '17'
 
       - name: Install dependencies
+        working-directory: .
         run: npm install
 
       - name: Add Android platform if missing
+        working-directory: .
         run: |
           if [ ! -d "android" ]; then
             npx cap add android
           fi
 
       - name: Sync web assets to Android
+        working-directory: .
         run: npx cap sync android
 
       - name: Build Debug APK
