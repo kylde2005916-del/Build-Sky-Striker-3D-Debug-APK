@@ -1,8 +1,5 @@
 {
-  "appId": "com.lynngamesourse.skystriker",
+  "appId": "com.lynngamesourse.skystriker3d",
   "appName": "Sky Striker 3D",
-  "webDir": "www",
-  "server": {
-    "androidScheme": "https"
-  }
+  "webDir": "www"
 }
